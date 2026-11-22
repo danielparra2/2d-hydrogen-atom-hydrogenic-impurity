@@ -1,169 +1,109 @@
 <div align="center">
 
-# 2D hydrogen atom & hydrogenic impurity
+# The hydrogen atom you know is 3D. What if the electron lives in a plane?
 
 ### Analytic solution + finite elements from scratch
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![NumPy](https://img.shields.io/badge/NumPy-SciPy-013243?logo=numpy&logoColor=white)](https://numpy.org/)
-[![COMSOL](https://img.shields.io/badge/COMSOL-reference%20model-FF6F00)](https://www.comsol.com/)
 [![License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
 [![Figures: CC BY 4.0](https://img.shields.io/badge/Figures-CC%20BY%204.0-lightgrey.svg)](figures/LICENSE)
 [![Thesis](https://img.shields.io/badge/Thesis-Laureate%205.0-blueviolet)](https://github.com/danielparra2)
 
 </div>
 
-<p align="center">
-  <img src="figures/orbitals_gaas.png" alt="Eight hydrogenic donor orbitals in GaAs: 1s, 2s, 2px, 2py, 3s, 3px, 3py, 3dxy" width="96%">
-</p>
+The 3D hydrogen atom is in every textbook. The 2D version — an electron confined to a plane
+by a Coulomb potential — rarely appears in courses, yet it is directly relevant to quantum
+wells and 2D materials where carriers are strongly confined. The energy levels are four times
+deeper and the orbitals are four times more compact.
 
 <p align="center">
-  <sub><b>The eight orbitals of a hydrogenic donor in GaAs</b>, computed with an in-house P2 finite-element
-  solver on a Delaunay mesh (<i>R</i> = 200 nm, <i>a</i>* = 10.19 nm). Probability density
-  |&psi;|&sup2; with the same colour scale as the thesis figures. These are not analytic plots: they come out of the eigensolver.</sub>
+  <img src="figures/compare_3d_2d.png" alt="Radial probability density of the 3D and 2D hydrogen 1s state" width="80%">
+</p>
+
+## 3D vs 2D: key numbers
+
+All values computed analytically by [`scripts/compare_3d_2d.py`](scripts/compare_3d_2d.py).
+
+| Property | 3D | 2D |
+|---|---|---|
+| Energy levels | −Ry / n², n = 1, 2, … | −Ry / (n + ½)², n = 0, 1, … |
+| Ground state energy | −1 Ry (−13.61 eV) | −4 Ry (−54.42 eV) |
+| Ground state wavefunction | exp(−r/a₀) | exp(−2r/a₀) |
+| Most probable radius | a₀ | a₀/4 |
+| ⟨r⟩ in ground state | 1.5 a₀ | 0.5 a₀ |
+| Degeneracy at level n | n² | 2n + 1 |
+
+The radial probability density for each case (atomic units, a₀ = 1):
+
+- **3D 1s:** P(r) = 4 r² exp(−2r), normalised on [0, ∞).
+- **2D ground state:** P(r) = 16 r exp(−4r), normalised on [0, ∞).
+
+---
+
+## Hydrogenic impurity in GaAs
+
+The same 2D Coulomb equation applies to a donor impurity confined in a semiconductor
+quantum well. Only two material parameters change:
+
+| Parameter | Symbol | GaAs value |
+|---|---|---|
+| Effective mass | m* | 0.067 m₀ |
+| Relative permittivity | εᵣ | 12.9 |
+| Effective Bohr radius | a* = εᵣ (m₀/m*) a₀ | **10.19 nm** (~193× larger) |
+| Effective Rydberg | Ry* = (m*/m₀) / εᵣ² Ry | **5.478 meV** (~2484× weaker) |
+| Ground state energy | −4 Ry* | **−21.91 meV** |
+
+<p align="center">
+  <img src="figures/orbitals_gaas.png" alt="Eight hydrogenic donor orbitals in GaAs" width="96%">
+  <br><sub><b>Eight orbitals of a hydrogenic donor in GaAs</b> computed with the P2 FEM solver
+  (R = 200 nm, a* = 10.19 nm). Probability density |ψ|² on the same colour scale as the thesis.</sub>
 </p>
 
 <p align="center">
   <img src="figures/orbitals_vacuum.png" alt="Eight orbitals of the 2D hydrogen atom in vacuum" width="96%">
+  <br><sub><b>Same solver, same equation, different scale:</b> the 2D hydrogen atom in vacuum
+  (a* = 0.0529 nm). Compare the nodal structure with the GaAs panel.</sub>
 </p>
 
-<p align="center">
-  <sub><b>The same solver, the same equation, a different scale:</b> the 2D hydrogen atom in vacuum
-  (<i>a</i>* = 0.0529 nm). Compare the nodal structure with the GaAs panel above.</sub>
-</p>
+---
 
-> [!TIP]
-> **What this repository is**
-> A compact, reproducible implementation of the 2D Coulomb problem: the **exact analytic solution**
-> (thesis appendix B) and a **finite-element solver written from scratch** — Delaunay mesh, quadratic
-> Lagrange elements, seven-point quadrature, sparse assembly and a shift-invert eigensolver.
-> No external FEM library.
+## FEM validation
+
+The solver uses P2 (quadratic Lagrange) elements on a Delaunay mesh with geometric refinement
+toward the singularity, and a shift-invert eigensolver via SciPy `eigsh`.
+
+Relative errors from [`results/energies.csv`](results/energies.csv), larger domain (R_check):
+
+| Level | Analytic (meV) | FEM (meV) | Relative error |
+|---|---|---|---|
+| GaAs 1s | −21.9117 | −21.9105 | 5.5 × 10⁻⁵ |
+| GaAs 2s | −2.4346 | −2.4346 | < 10⁻⁵ |
+| Vacuum 1s | −54422.77 | −54419.82 | 5.4 × 10⁻⁵ |
+
+Full tables and implementation details: [`docs/metodo.md`](docs/metodo.md).
 
 ---
 
-## The same equation at two scales
+## Run it
 
-The dimensionless problem is identical. Only the effective Bohr radius `a*`
-and the effective Rydberg `Ry*` change:
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-| | Vacuum | GaAs |
-|---|---|---|
-| `m*` | `m0` | `0.067 m0` |
-| `eps_r` | `1` | `12.9` |
-| `a*` | **0.052918 nm** | **10.1886 nm** |
-| `Ry*` | **13.606 eV** | **5.4779 meV** |
-| Ground state `E0 = -4 Ry*` | **-54.423 eV** | **-21.912 meV** |
+# analytic 3D vs 2D comparison + figure
+python scripts/compare_3d_2d.py
 
-This is why a hydrogen atom and a donor in a semiconductor share the same
-orbitals, only stretched by `a*` and shifted by `Ry*`.
+# FEM validation (a few minutes on a laptop)
+python scripts/validar.py
+```
 
 ---
 
-## Analytic solution
+## Documentation
 
-The Hamiltonian in polar coordinates is
-
-$$
-\hat H = -\frac{\hbar^2}{2\mu}
-\left(
-\frac{\partial^2}{\partial r^2}
-+\frac{1}{r}\frac{\partial}{\partial r}
-+\frac{1}{r^2}\frac{\partial^2}{\partial \phi^2}
-\right)
--\frac{e^2}{4\pi\varepsilon_0 r}.
-$$
-
-Separation of variables, `psi(r, phi) = R_nm(r) Phi_m(phi)`, gives
-
-$$
-\Phi_m(\phi) = \frac{1}{\sqrt{2\pi}}e^{im\phi},
-\qquad m = 0, \pm1, \dots, \pm n,
-$$
-
-$$
-R_{nm}(r) = N_{nm}\,\rho^{|m|}e^{-\rho/2}
-L_{n-|m|}^{2|m|}(\rho),
-\qquad
-\rho = \frac{2r}{\left(n+\tfrac12\right)a^*},
-$$
-
-and the energies
-
-$$
-E_n = -\frac{Ry^*}{\left(n+\tfrac12\right)^2},
-\qquad n = 0,1,2,\dots
-$$
-
-`N_nm` is fixed by `∫ |R_nm|² r dr = 1`. The thesis leaves it implicit; here it
-is computed by adaptive quadrature (`src/atomo2d/analitica.py`), so every
-radial function is normalized for any `(n, m)`.
-
-| `n` | Vacuum `E_n` (meV) | GaAs `E_n` (meV) |
-|---|---|---|
-| 0 | -54422.772 | -21.9117 |
-| 1 | -6046.975 | -2.4346 |
-| 2 | -2176.911 | -0.8765 |
-| 3 | -1088.455 | -0.4472 |
-| 4 | -653.073 | -0.2705 |
-| 5 | -435.382 | -0.1811 |
-| 6 | -311.920 | -0.1297 |
-| 7 | -234.150 | -0.0974 |
-
-The full derivation — including the original Spanish appendix B text — is in
-[`docs/analitica.md`](docs/analitica.md).
-
----
-
-## Finite elements from scratch
-
-<table>
-<tr>
-<td width="50%" align="center">
-  <img src="figures/mesh_gaas.png" alt="Delaunay mesh for the GaAs donor, with a zoom towards the impurity" width="100%"><br>
-  <sub><b>GaAs.</b> Delaunay mesh with geometric refinement towards the donor (<i>R</i> = 200 nm).</sub>
-</td>
-<td width="50%" align="center">
-  <img src="figures/mesh_vacuum.png" alt="Delaunay mesh for the vacuum atom, with a zoom towards the origin" width="100%"><br>
-  <sub><b>Vacuum.</b> Same meshing strategy, in units of <i>a</i>*.</sub>
-</td>
-</tr>
-</table>
-
-- **Mesh:** unstructured Delaunay triangulation of concentric rings with
-  `h(r) = min(h_max, alpha r)`; the origin is a node.
-- **Elements:** quadratic Lagrange (P2), six shape functions per triangle.
-- **Quadrature:** seven-point Dunavant rule of degree 5; special treatment of
-  triangles touching the `1/r` singularity.
-- **Assembly:** sparse `K`, `M` and angular-momentum matrices.
-- **Eigensolver:** SciPy `eigsh` with shift-invert; `K u = E M u`.
-- **Angular labels:** diagonalize `L_z` in each degenerate subspace and build
-  real `cos(m phi)` / `sin(m phi)` combinations.
-
-The implementation is in [`src/atomo2d/fem.py`](src/atomo2d/fem.py); the
-method notes are in [`docs/metodo.md`](docs/metodo.md).
-
----
-
-## Validation
-
-| Case | Domain | Largest absolute error | Level | Relative to that level |
-|---|---|---|---|---|
-| GaAs | 200 nm | **0.0090 meV** | 3s | 1.0 % |
-| GaAs | 300 nm | **0.0012 meV** | 1s | 5.5 × 10⁻⁵ |
-| Vacuum | 40 a* | **2.95 meV** | 1s | 5.4 × 10⁻⁵ |
-
-- **GaAs, R = 200 nm:** the `n = 2` shell (3s, 3p, 3d) is extended enough to feel the Dirichlet
-  boundary, so it is shifted by up to 0.009 meV. This is a finite-size effect, not a mesh error.
-- **GaAs, R = 300 nm:** the `n = 2` shell agrees to ≤ 0.0001 meV. The largest remaining error is
-  0.0012 meV on the 1s level, and it does not change with the domain size: it comes from the
-  treatment of the `1/r` singularity at the origin.
-- **Vacuum:** the same relative accuracy as the GaAs 1s level. The absolute error is larger only
-  because the binding energy is 54.4 eV instead of 21.9 meV.
-
-The thesis reports ≤ 0.008 meV for the COMSOL model on the 200 nm domain; this independent solver
-gives 0.009 meV on the same domain.
-
-Full tables are in [`docs/metodo.md`](docs/metodo.md).
+- [`docs/analitica.md`](docs/analitica.md) — full analytic derivation of the 2D Coulomb problem.
+- [`docs/metodo.md`](docs/metodo.md) — FEM implementation: mesh, elements, assembly, eigensolver.
 
 ---
 
@@ -172,66 +112,37 @@ Full tables are in [`docs/metodo.md`](docs/metodo.md).
 ```
 2d-hydrogen-atom-hydrogenic-impurity/
 ├── src/atomo2d/
-│   ├── analitica.py      energies, radial functions, real orbitals
-│   ├── fem.py            Delaunay mesh, P2, assembly, eigensolver
-│   └── figuras.py        orbital and mesh figures
-├── scripts/validar.py    runs both cases, writes results/ and figures/
-├── notebooks/
-│   └── atomo_2d_fem.ipynb    step-by-step walkthrough
+│   ├── analitica.py          energies, radial functions, real orbitals
+│   ├── fem.py                Delaunay mesh, P2, assembly, eigensolver
+│   └── figuras.py            orbital and mesh figures
+├── scripts/
+│   ├── compare_3d_2d.py      analytic 3D vs 2D comparison (this README's figures/numbers)
+│   └── validar.py            runs FEM for both cases, writes results/ and figures/
+├── notebooks/atomo_2d_fem.ipynb    step-by-step walkthrough (uses precomputed results)
 ├── results/
 │   ├── resultados.json
 │   └── energies.csv
-├── figures/              orbital, mesh and comparison figures
-├── models/
-│   └── AH2D_material_base.mph    COMSOL reference model (GaAs)
+├── figures/                  orbital, mesh and comparison figures
+├── models/AH2D_material_base.mph   COMSOL reference model (GaAs, provenance only)
 ├── docs/
-│   ├── analitica.md      analytic derivation + original thesis text
-│   └── metodo.md         FEM implementation and validation
+│   ├── analitica.md
+│   └── metodo.md
 ├── requirements.txt
 ├── CITATION.cff
 └── LICENSE
 ```
 
-## Run it
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-
-# regenerate results and figures (a few minutes on a laptop)
-python scripts/validar.py
-
-# step-by-step explanation
-jupyter lab notebooks/atomo_2d_fem.ipynb
-```
-
-The notebook uses the precomputed results; it does not re-run the FEM.
-
-## COMSOL model
-
-`models/AH2D_material_base.mph` is the COMSOL model used as reference for the
-GaAs case. It is pure GaAs (`c_Ga`, `E_Ga`); the AlGaAs potential `V_Al` is
-defined but not used in the eigenvalue equation of this validation. The Python
-solver does not read the `.mph`; the file is included for provenance.
-
-## Why this matters
-
-This is the validation engine of the quantum dot chain thesis:
-[`quantum-dot-chain-impurity`](https://github.com/danielparra2/quantum-dot-chain-impurity).
-The same P2 finite-element strategy — multiscale mesh, sparse assembly,
-shift-invert eigensolver — is used there to solve a five-dot GaAs/AlGaAs chain
-with a donor impurity and an external electric field.
+---
 
 ## Citation and license
 
 If you use this material, please cite it via [`CITATION.cff`](CITATION.cff).
 
 - **Code:** MIT — see [`LICENSE`](LICENSE).
-- **Original figures:** CC BY 4.0 — see [`figures/LICENSE`](figures/LICENSE).
+- **Figures:** CC BY 4.0 — see [`figures/LICENSE`](figures/LICENSE).
 
 <div align="center">
 
-**Author:** [Daniel Parra Parra](https://github.com/danielparra2) · Universidad Industrial de Santander (UIS)
-· sasukeda25@gmail.com
+**Author:** [Daniel Parra Parra](https://github.com/danielparra2) · Universidad Industrial de Santander (UIS) · sasukeda25@gmail.com
 
 </div>
