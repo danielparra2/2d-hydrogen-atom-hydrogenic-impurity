@@ -8,19 +8,33 @@
 [![NumPy](https://img.shields.io/badge/NumPy-SciPy-013243?logo=numpy&logoColor=white)](https://numpy.org/)
 [![License: MIT](https://img.shields.io/badge/Code-MIT-green.svg)](LICENSE)
 [![Figures: CC BY 4.0](https://img.shields.io/badge/Figures-CC%20BY%204.0-lightgrey.svg)](figures/LICENSE)
-[![Thesis](https://img.shields.io/badge/Thesis-Laureate%205.0-blueviolet)](https://github.com/danielparra2)
-
-**BSc Physics thesis companion · Universidad Industrial de Santander (UIS) · 2026**
 
 </div>
 
 ---
 
-## 1. Hydrogenic impurity in GaAs (R = 200 nm)
+## 1. Motivation
 
-The same 2D Coulomb equation describes a donor impurity confined in a semiconductor
-quantum well. Only two material parameters change: the effective mass `m*` and the
-relative permittivity `εr`.
+The 3D hydrogen atom is solved in every textbook. The 2D version — an electron confined to a
+plane by a Coulomb potential — almost never appears in courses, yet it is directly relevant to
+quantum wells and 2D materials, where carriers are strongly confined.
+
+This repository solves that 2D problem **analytically and with finite elements from scratch**,
+and then applies the same solver to a hydrogenic donor in a semiconductor. No external FEM
+library is used.
+
+---
+
+## 2. Hydrogenic impurity in GaAs (R = 200 nm)
+
+<p align="center">
+  <img src="figures/orbitals_gaas.png" alt="Probability density of the eight hydrogenic donor orbitals in GaAs, R = 200 nm" width="96%">
+  <br><sub><b>Eight orbitals of a hydrogenic donor in GaAs</b> computed with the P2 FEM solver
+  (R = 200 nm, a* = 10.19 nm). Probability density |ψ|².</sub>
+</p>
+
+The 2D Coulomb equation also describes a donor impurity confined in a quantum well; only two
+material parameters change. The values used here are:
 
 | Parameter | Symbol | GaAs value |
 |---|---|---|
@@ -30,32 +44,25 @@ relative permittivity `εr`.
 | Effective Rydberg | Ry* = (m*/m₀) εᵣ⁻² Ry | **5.4779 meV** |
 | Ground-state energy | −4 Ry* | **−21.9117 meV** |
 
-<p align="center">
-  <img src="figures/orbitals_gaas.png" alt="Probability density of the eight hydrogenic donor orbitals in GaAs, R = 200 nm" width="96%">
-  <br><sub><b>Eight orbitals of a hydrogenic donor in GaAs</b> computed with the P2 FEM solver
-  (R = 200 nm, a* = 10.19 nm). Probability density |ψ|² on the thesis colour scale.</sub>
-</p>
+**Theory vs FEM** — exact levels `Eₙ = −Ry*/(n + ½)²` against the solver at R = 200 nm:
 
-**Theory vs FEM** — exact levels `Eₙ = −Ry*/(n + ½)²` against the solver on two domains:
+| State | (n, m) | E theory (meV) | E FEM (meV) | Δ (meV) |
+|---|---|---|---|---|
+| 1s | (0, 0) | −21.9117 | −21.9105 | +0.0012 |
+| 2s | (1, 0) | −2.4346 | −2.4346 | +0.0001 |
+| 2px | (1, +1) | −2.4346 | −2.4346 | +0.0000 |
+| 2py | (1, −1) | −2.4346 | −2.4346 | +0.0000 |
+| 3s | (2, 0) | −0.8765 | −0.8675 | +0.0090 |
+| 3px | (2, +1) | −0.8765 | −0.8695 | +0.0070 |
+| 3py | (2, −1) | −0.8765 | −0.8695 | +0.0070 |
+| 3dxy | (2, −2) | −0.8765 | −0.8737 | +0.0028 |
 
-| State | (n, m) | E theory (meV) | E FEM, R = 200 nm | Δ (meV) | E FEM, R = 300 nm |
-|---|---|---|---|---|---|
-| 1s | (0, 0) | −21.9117 | −21.9105 | +0.0012 | −21.9105 |
-| 2s | (1, 0) | −2.4346 | −2.4346 | +0.0001 | −2.4346 |
-| 2px | (1, +1) | −2.4346 | −2.4346 | +0.0000 | −2.4346 |
-| 2py | (1, −1) | −2.4346 | −2.4346 | +0.0000 | −2.4346 |
-| 3s | (2, 0) | −0.8765 | −0.8675 | +0.0090 | −0.8764 |
-| 3px | (2, +1) | −0.8765 | −0.8695 | +0.0070 | −0.8764 |
-| 3py | (2, −1) | −0.8765 | −0.8695 | +0.0070 | −0.8764 |
-| 3dxy | (2, −2) | −0.8765 | −0.8737 | +0.0028 | −0.8765 |
-
-The `n = 2` shell feels the finite boundary at 200 nm; enlarging the domain to 300 nm
-pushes every deviation below 0.0012 meV. The residual on the 1s level comes from the
-`1/r` singularity at the origin, not from the boundary.
+The residual on the 1s level comes from the `1/r` singularity at the origin, not from the
+finite boundary.
 
 ---
 
-## 2. Same solver — the 2D hydrogen atom in vacuum
+## 3. Same solver — the 2D hydrogen atom in vacuum
 
 Nothing in the solver depends on GaAs: the problem is written in units of `a*` and `Ry*`.
 Setting `m* = m₀` and `εᵣ = 1` gives the 2D hydrogen atom, four times deeper and four
@@ -63,8 +70,8 @@ times more compact than the 3D one.
 
 <p align="center">
   <img src="figures/orbitals_vacuum.png" alt="Probability density of the eight 2D hydrogen orbitals" width="96%">
-  <br><sub><b>The 2D hydrogen atom in vacuum</b> (a* = 0.0529 nm, domain 40 a*). Same
-  equation and solver; only the length and energy scales change.</sub>
+  <br><sub><b>The 2D hydrogen atom in vacuum</b> (a* = 0.0529 nm). Same equation and solver;
+  only the length and energy scales change.</sub>
 </p>
 
 | State | E theory (meV) | E FEM (meV) | Δ (meV) |
@@ -77,7 +84,7 @@ The absolute error is a few meV on a 54 eV scale, i.e. a relative error of **~5 
 
 ---
 
-## 3. 2D vs 3D: key numbers
+## 4. 2D vs 3D: key numbers
 
 All values are analytic (`a₀ = 1`, `Ry = 13.606 eV`).
 
@@ -101,7 +108,7 @@ The radial probability densities are:
 
 ---
 
-## 4. Run it
+## 5. Run it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
@@ -121,7 +128,7 @@ figures/compare_3d_2d.png    3D vs 2D radial density
 
 ---
 
-## 5. Method
+## 6. Method
 
 - Unstructured **Delaunay** mesh with geometric refinement towards the `1/r` singularity.
 - **P2 (quadratic Lagrange)** elements; sparse assembly of `K`, `M` and `Lz`.
@@ -130,19 +137,17 @@ figures/compare_3d_2d.png    3D vs 2D radial density
 
 ---
 
-## 6. Related work
+## 7. Related work
 
-This is the hydrogenic building block of a larger thesis problem: it extends naturally to
-donor impurities inside quantum-dot chains.
+This is the hydrogenic building block of a larger problem: it extends naturally to donor
+impurities inside quantum-dot chains.
 
 - **[quantum-dot-chain-impurity](https://github.com/danielparra2/quantum-dot-chain-impurity)** —
   effect of a donor impurity on a linear chain of five quantum dots.
-- **[Tesis-Pregrado-UIS-Puntos-Cuanticos](https://github.com/danielparra2/Tesis-Pregrado-UIS-Puntos-Cuanticos)** —
-  full manuscript (derivations, method, extended results).
 
 ---
 
-## 7. Citation and license
+## 8. Citation and license
 
 If you use this material, please cite it via [`CITATION.cff`](CITATION.cff).
 
@@ -151,6 +156,6 @@ If you use this material, please cite it via [`CITATION.cff`](CITATION.cff).
 
 <div align="center">
 
-**Author:** [Daniel Parra Parra](https://github.com/danielparra2) · Universidad Industrial de Santander (UIS) · sasukeda25@gmail.com
+**Author:** [Daniel Parra Parra](https://github.com/danielparra2) · sasukeda25@gmail.com
 
 </div>
