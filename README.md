@@ -23,6 +23,18 @@ This repository solves that 2D problem **analytically and with finite elements f
 and then applies the same solver to a hydrogenic donor in a semiconductor. No external FEM
 library is used.
 
+Both ground states have a closed form in atomic units (`a₀ = 1`, `Ry = 13.606 eV`):
+
+$$
+\text{3D:}\quad \psi_{3D}(r) = \frac{1}{\sqrt{\pi}}\,e^{-r},
+\qquad E_{3D} = -\frac{Ry}{1^2} = -Ry,
+$$
+
+$$
+\text{2D:}\quad \psi_{2D}(r) = \frac{2\sqrt{2}}{\sqrt{\pi}}\,e^{-2r},
+\qquad E_{2D} = -\frac{Ry}{\left(0+\tfrac12\right)^2} = -4\,Ry.
+$$
+
 ---
 
 ## 2. Hydrogenic impurity in GaAs (R = 200 nm)
