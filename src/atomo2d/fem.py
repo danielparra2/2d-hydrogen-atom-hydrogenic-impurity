@@ -75,7 +75,7 @@ class Material:
 
     @property
     def c_kinetic(self) -> float:
-        """Coefficient ``hbar^2/(2 e m*)`` used in the COMSOL PDE."""
+        """Kinetic coefficient ``hbar^2/(2 e m*)`` in dimensionless units."""
         return HBAR**2 / (2.0 * E_CHARGE * self.m_eff)
 
     @property
@@ -86,7 +86,7 @@ class Material:
 VACIO = Material("vacuum", m_eff_rel=1.0, eps_r=1.0)
 GAAS = Material("GaAs", m_eff_rel=0.067, eps_r=12.9)
 
-# GaAs/AlGaAs parameters kept for traceability with the .mph model.
+# GaAs/AlGaAs parameters (not used in the Coulomb-only eigenvalue problem).
 X_AL = 0.3
 V_AL_MEV = 0.6 * (1047.0 * X_AL + 470.0 * X_AL**2)  # meV
 
@@ -107,7 +107,7 @@ R0_NM = 0.01
 
 def parametros(material: Material = GAAS, R_nm: float = R_NM,
                r0_nm: float = R0_NM) -> dict:
-    """Physical parameters in SI and in the units used by the notebooks."""
+    """Physical parameters in SI units and the internal reference units."""
     return {
         "material": material.name,
         "m0": M0,
@@ -641,7 +641,7 @@ def mapa_orbitales():
     """Colour map of the thesis figures.
 
     Light-blue background that fades continuously into blue, cyan, green,
-    yellow and red, as in the COMSOL exports used in the thesis.
+    yellow and red, as in the thesis figures.
     """
     from matplotlib.colors import LinearSegmentedColormap
 

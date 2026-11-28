@@ -2,7 +2,7 @@
 
 # The hydrogen atom you know is 3D. What if the electron lives in a plane?
 
-### Analytic solution + finite elements from scratch
+### Analytic solution + finite elements from scratch for the 2D Coulomb problem
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![NumPy](https://img.shields.io/badge/NumPy-SciPy-013243?logo=numpy&logoColor=white)](https://numpy.org/)
@@ -10,131 +10,139 @@
 [![Figures: CC BY 4.0](https://img.shields.io/badge/Figures-CC%20BY%204.0-lightgrey.svg)](figures/LICENSE)
 [![Thesis](https://img.shields.io/badge/Thesis-Laureate%205.0-blueviolet)](https://github.com/danielparra2)
 
+**BSc Physics thesis companion · Universidad Industrial de Santander (UIS) · 2026**
+
 </div>
-
-The 3D hydrogen atom is in every textbook. The 2D version — an electron confined to a plane
-by a Coulomb potential — rarely appears in courses, yet it is directly relevant to quantum
-wells and 2D materials where carriers are strongly confined. The energy levels are four times
-deeper and the orbitals are four times more compact.
-
-<p align="center">
-  <img src="figures/compare_3d_2d.png" alt="Radial probability density of the 3D and 2D hydrogen 1s state" width="80%">
-</p>
-
-## 3D vs 2D: key numbers
-
-All values computed analytically by [`scripts/compare_3d_2d.py`](scripts/compare_3d_2d.py).
-
-| Property | 3D | 2D |
-|---|---|---|
-| Energy levels | −Ry / n², n = 1, 2, … | −Ry / (n + ½)², n = 0, 1, … |
-| Ground state energy | −1 Ry (−13.61 eV) | −4 Ry (−54.42 eV) |
-| Ground state wavefunction | exp(−r/a₀) | exp(−2r/a₀) |
-| Most probable radius | a₀ | a₀/4 |
-| ⟨r⟩ in ground state | 1.5 a₀ | 0.5 a₀ |
-| Degeneracy at level n | n² | 2n + 1 |
-
-The radial probability density for each case (atomic units, a₀ = 1):
-
-- **3D 1s:** P(r) = 4 r² exp(−2r), normalised on [0, ∞).
-- **2D ground state:** P(r) = 16 r exp(−4r), normalised on [0, ∞).
 
 ---
 
-## Hydrogenic impurity in GaAs
+## 1. Hydrogenic impurity in GaAs (R = 200 nm)
 
-The same 2D Coulomb equation applies to a donor impurity confined in a semiconductor
-quantum well. Only two material parameters change:
+The same 2D Coulomb equation describes a donor impurity confined in a semiconductor
+quantum well. Only two material parameters change: the effective mass `m*` and the
+relative permittivity `εr`.
 
 | Parameter | Symbol | GaAs value |
 |---|---|---|
 | Effective mass | m* | 0.067 m₀ |
 | Relative permittivity | εᵣ | 12.9 |
-| Effective Bohr radius | a* = εᵣ (m₀/m*) a₀ | **10.19 nm** (~193× larger) |
-| Effective Rydberg | Ry* = (m*/m₀) / εᵣ² Ry | **5.478 meV** (~2484× weaker) |
-| Ground state energy | −4 Ry* | **−21.91 meV** |
+| Effective Bohr radius | a* = εᵣ (m₀/m*) a₀ | **10.19 nm** |
+| Effective Rydberg | Ry* = (m*/m₀) εᵣ⁻² Ry | **5.4779 meV** |
+| Ground-state energy | −4 Ry* | **−21.9117 meV** |
 
 <p align="center">
-  <img src="figures/orbitals_gaas.png" alt="Eight hydrogenic donor orbitals in GaAs" width="96%">
+  <img src="figures/orbitals_gaas.png" alt="Probability density of the eight hydrogenic donor orbitals in GaAs, R = 200 nm" width="96%">
   <br><sub><b>Eight orbitals of a hydrogenic donor in GaAs</b> computed with the P2 FEM solver
-  (R = 200 nm, a* = 10.19 nm). Probability density |ψ|² on the same colour scale as the thesis.</sub>
+  (R = 200 nm, a* = 10.19 nm). Probability density |ψ|² on the thesis colour scale.</sub>
 </p>
+
+**Theory vs FEM** — exact levels `Eₙ = −Ry*/(n + ½)²` against the solver on two domains:
+
+| State | (n, m) | E theory (meV) | E FEM, R = 200 nm | Δ (meV) | E FEM, R = 300 nm |
+|---|---|---|---|---|---|
+| 1s | (0, 0) | −21.9117 | −21.9105 | +0.0012 | −21.9105 |
+| 2s | (1, 0) | −2.4346 | −2.4346 | +0.0001 | −2.4346 |
+| 2px | (1, +1) | −2.4346 | −2.4346 | +0.0000 | −2.4346 |
+| 2py | (1, −1) | −2.4346 | −2.4346 | +0.0000 | −2.4346 |
+| 3s | (2, 0) | −0.8765 | −0.8675 | +0.0090 | −0.8764 |
+| 3px | (2, +1) | −0.8765 | −0.8695 | +0.0070 | −0.8764 |
+| 3py | (2, −1) | −0.8765 | −0.8695 | +0.0070 | −0.8764 |
+| 3dxy | (2, −2) | −0.8765 | −0.8737 | +0.0028 | −0.8765 |
+
+The `n = 2` shell feels the finite boundary at 200 nm; enlarging the domain to 300 nm
+pushes every deviation below 0.0012 meV. The residual on the 1s level comes from the
+`1/r` singularity at the origin, not from the boundary.
+
+---
+
+## 2. Same solver — the 2D hydrogen atom in vacuum
+
+Nothing in the solver depends on GaAs: the problem is written in units of `a*` and `Ry*`.
+Setting `m* = m₀` and `εᵣ = 1` gives the 2D hydrogen atom, four times deeper and four
+times more compact than the 3D one.
 
 <p align="center">
-  <img src="figures/orbitals_vacuum.png" alt="Eight orbitals of the 2D hydrogen atom in vacuum" width="96%">
-  <br><sub><b>Same solver, same equation, different scale:</b> the 2D hydrogen atom in vacuum
-  (a* = 0.0529 nm). Compare the nodal structure with the GaAs panel.</sub>
+  <img src="figures/orbitals_vacuum.png" alt="Probability density of the eight 2D hydrogen orbitals" width="96%">
+  <br><sub><b>The 2D hydrogen atom in vacuum</b> (a* = 0.0529 nm, domain 40 a*). Same
+  equation and solver; only the length and energy scales change.</sub>
 </p>
 
----
-
-## FEM validation
-
-The solver uses P2 (quadratic Lagrange) elements on a Delaunay mesh with geometric refinement
-toward the singularity, and a shift-invert eigensolver via SciPy `eigsh`.
-
-Relative errors from [`results/energies.csv`](results/energies.csv), larger domain (R_check):
-
-| Level | Analytic (meV) | FEM (meV) | Relative error |
+| State | E theory (meV) | E FEM (meV) | Δ (meV) |
 |---|---|---|---|
-| GaAs 1s | −21.9117 | −21.9105 | 5.5 × 10⁻⁵ |
-| GaAs 2s | −2.4346 | −2.4346 | < 10⁻⁵ |
-| Vacuum 1s | −54422.77 | −54419.82 | 5.4 × 10⁻⁵ |
+| 1s | −54422.7725 | −54419.8204 | +2.9521 |
+| 2s | −6046.9747 | −6046.8566 | +0.1182 |
+| 3s | −2176.9109 | −2176.8842 | +0.0267 |
 
-Full tables and implementation details: [`docs/metodo.md`](docs/metodo.md).
+The absolute error is a few meV on a 54 eV scale, i.e. a relative error of **~5 × 10⁻⁵**.
 
 ---
 
-## Run it
+## 3. 2D vs 3D: key numbers
+
+All values are analytic (`a₀ = 1`, `Ry = 13.606 eV`).
+
+<p align="center">
+  <img src="figures/compare_3d_2d.png" alt="Radial probability density of the 3D and 2D hydrogen ground states" width="72%">
+</p>
+
+| Property | 3D | 2D |
+|---|---|---|
+| Energy levels | −Ry / n², n = 1, 2, … | −Ry / (n + ½)², n = 0, 1, … |
+| Ground-state energy | −1 Ry (−13.61 eV) | −4 Ry (−54.42 eV) |
+| Ground-state wavefunction | exp(−r/a₀) | exp(−2r/a₀) |
+| Most probable radius | a₀ | a₀/4 |
+| ⟨r⟩ in the ground state | 1.5 a₀ | 0.5 a₀ |
+| Degeneracy at level n | n² | 2n + 1 |
+
+The radial probability densities are:
+
+- **3D 1s:** `P(r) = 4 r² exp(−2r)`.
+- **2D ground state:** `P(r) = 16 r exp(−4r)`.
+
+---
+
+## 4. Run it
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python make_figures.py
+```
 
-# analytic 3D vs 2D comparison + figure
-python scripts/compare_3d_2d.py
+`make_figures.py` runs the FEM solver on both systems (a few minutes on a laptop) and
+writes:
 
-# FEM validation (a few minutes on a laptop)
-python scripts/validar.py
+```
+data/energies.csv            exact vs FEM energies
+figures/orbitals_gaas.png    hydrogenic donor, R = 200 nm
+figures/orbitals_vacuum.png  2D hydrogen atom
+figures/compare_3d_2d.png    3D vs 2D radial density
 ```
 
 ---
 
-## Documentation
+## 5. Method
 
-- [`docs/analitica.md`](docs/analitica.md) — full analytic derivation of the 2D Coulomb problem.
-- [`docs/metodo.md`](docs/metodo.md) — FEM implementation: mesh, elements, assembly, eigensolver.
-
----
-
-## Repository layout
-
-```
-2d-hydrogen-atom-hydrogenic-impurity/
-├── src/atomo2d/
-│   ├── analitica.py          energies, radial functions, real orbitals
-│   ├── fem.py                Delaunay mesh, P2, assembly, eigensolver
-│   └── figuras.py            orbital and mesh figures
-├── scripts/
-│   ├── compare_3d_2d.py      analytic 3D vs 2D comparison (this README's figures/numbers)
-│   └── validar.py            runs FEM for both cases, writes results/ and figures/
-├── notebooks/atomo_2d_fem.ipynb    step-by-step walkthrough (uses precomputed results)
-├── results/
-│   ├── resultados.json
-│   └── energies.csv
-├── figures/                  orbital, mesh and comparison figures
-├── models/AH2D_material_base.mph   COMSOL reference model (GaAs, provenance only)
-├── docs/
-│   ├── analitica.md
-│   └── metodo.md
-├── requirements.txt
-├── CITATION.cff
-└── LICENSE
-```
+- Unstructured **Delaunay** mesh with geometric refinement towards the `1/r` singularity.
+- **P2 (quadratic Lagrange)** elements; sparse assembly of `K`, `M` and `Lz`.
+- Generalized eigenproblem `K u = E M u` solved with SciPy `eigsh` (shift-invert).
+- The solver is dimensionless (`x/a*`, `E/Ry*`), so one code covers both GaAs and vacuum.
 
 ---
 
-## Citation and license
+## 6. Related work
+
+This is the hydrogenic building block of a larger thesis problem: it extends naturally to
+donor impurities inside quantum-dot chains.
+
+- **[quantum-dot-chain-impurity](https://github.com/danielparra2/quantum-dot-chain-impurity)** —
+  effect of a donor impurity on a linear chain of five quantum dots.
+- **[Tesis-Pregrado-UIS-Puntos-Cuanticos](https://github.com/danielparra2/Tesis-Pregrado-UIS-Puntos-Cuanticos)** —
+  full manuscript (derivations, method, extended results).
+
+---
+
+## 7. Citation and license
 
 If you use this material, please cite it via [`CITATION.cff`](CITATION.cff).
 

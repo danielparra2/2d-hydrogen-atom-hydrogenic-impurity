@@ -1,52 +1,54 @@
-"""Validate the in-house FEM solver for the 2D hydrogen atom.
+#!/usr/bin/env python3
+"""Reproduce the figures of the 2D hydrogen / hydrogenic-impurity repository.
 
-Two cases are solved:
+Run from the repository root:
 
-* ``vacuum``  : m* = m0, eps_r = 1  -> a* = 0.0529 nm, Ry* = 13.606 eV
-* ``GaAs``    : m* = 0.067 m0, eps_r = 12.9 -> a* = 10.19 nm, Ry* = 5.478 meV
+    python make_figures.py
 
-For each case the first eight levels are compared with the exact 2D
-hydrogenic energies E_n = -Ry*/(n + 1/2)^2.  The script writes
-``results/resultados.json``, ``results/energies.csv`` and the orbital and
-mesh figures.
+The in-house P2 finite-element solver is used for two systems that share the
+same dimensionless 2D Coulomb equation:
 
-No external FEM library is used: the mesh is Delaunay with geometric
-refinement, the elements are quadratic Lagrange (P2) and the eigensolver is
-SciPy's shift-invert ``eigsh``.
+1. a hydrogenic donor in GaAs confined to a disk of radius R = 200 nm;
+2. the 2D hydrogen atom in vacuum (same equation, atomic scale).
+
+The analytic 3D-vs-2D comparison is built on top of the exact solution.
+
+Outputs
+-------
+``data/energies.csv``
+    Exact vs FEM energies for both systems at two domain sizes.
+``figures/orbitals_gaas.png``
+    Probability density of the eight donor orbitals (R = 200 nm).
+``figures/orbitals_vacuum.png``
+    Probability density of the eight 2D hydrogen orbitals.
+``figures/compare_3d_2d.png``
+    Radial probability density of the 3D and 2D ground states.
 """
 
 from __future__ import annotations
 
 import csv
-import json
 import sys
 from pathlib import Path
 
 import numpy as np
 
-AQUI = Path(__file__).resolve().parent
-REPO = AQUI.parent
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from scipy.integrate import quad
+
+REPO = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO / "src"))
 
 import atomo2d.analitica as an
 import atomo2d.fem as fem
 from atomo2d.fem import GAAS, VACIO
-from atomo2d.figuras import plot_mesh, plot_orbitals
+from atomo2d.figuras import plot_orbitals
 
 
 CASOS = [
-    {
-        "name": "vacuum",
-        "material": VACIO,
-        "R_nm": 40.0 * VACIO.a_star_nm,
-        "R_check_nm": 60.0 * VACIO.a_star_nm,
-        "r0_nm": 0.0001 * VACIO.a_star_nm,
-        "hmax_nm": 0.2 * VACIO.a_star_nm,
-        "zoom_nm": 20.0 * VACIO.a_star_nm,
-        "mesh_zoom_nm": 0.2,
-        "title": "2D hydrogen atom in vacuum",
-        "fig_title": "2D hydrogen atom — probability density (FEM)",
-    },
     {
         "name": "gaas",
         "material": GAAS,
@@ -55,12 +57,28 @@ CASOS = [
         "r0_nm": 0.001,
         "hmax_nm": 2.5,
         "zoom_nm": 200.0,
-        "mesh_zoom_nm": 35.0,
         "title": "Hydrogenic donor in GaAs",
         "fig_title": "Hydrogenic donor in GaAs — probability density (FEM, R = 200 nm)",
+        "fig": "orbitals_gaas.png",
+    },
+    {
+        "name": "vacuum",
+        "material": VACIO,
+        "R_nm": 40.0 * VACIO.a_star_nm,
+        "R_check_nm": 60.0 * VACIO.a_star_nm,
+        "r0_nm": 0.0001 * VACIO.a_star_nm,
+        "hmax_nm": 0.2 * VACIO.a_star_nm,
+        "zoom_nm": 20.0 * VACIO.a_star_nm,
+        "title": "2D hydrogen atom in vacuum",
+        "fig_title": "2D hydrogen atom — probability density (FEM)",
+        "fig": "orbitals_vacuum.png",
     },
 ]
 
+
+# ---------------------------------------------------------------------------
+# FEM: solve and build the real orbitals
+# ---------------------------------------------------------------------------
 
 def construir_y_resolver(caso: dict, R_nm: float):
     material = caso["material"]
@@ -180,8 +198,6 @@ def procesar_caso(caso: dict) -> dict:
     orbc = construir_orbitales(mesh_c, Dc, vecsc, freec, Mffc)
     energias_c = energias_de_orbitales(orbc, Kc, Mc, material.ry_star_mev)
 
-    fig_orbitals = REPO / "figures" / f"orbitals_{caso['name']}.png"
-    fig_mesh = REPO / "figures" / f"mesh_{caso['name']}.png"
     plot_orbitals(
         orb,
         energias,
@@ -190,70 +206,90 @@ def procesar_caso(caso: dict) -> dict:
         an.ESTADOS,
         r_zoom_nm=caso["zoom_nm"],
         title=caso["fig_title"],
-        outfile=fig_orbitals,
-    )
-    plot_mesh(
-        mesh,
-        material.a_star_nm,
-        caso["title"],
-        fig_mesh,
-        zoom_nm=caso["mesh_zoom_nm"],
+        outfile=REPO / "figures" / caso["fig"],
     )
 
     filas = filas_tabla(caso, energias, energias_c)
-    return {
-        "name": caso["name"],
-        "title": caso["title"],
-        "parameters": fem.parametros(material, caso["R_nm"], caso["r0_nm"]),
-        "mesh_R": {
-            "R_nm": caso["R_nm"],
-            "nodes": int(mesh["nv"]),
-            "triangles": int(len(mesh["tris"])),
-            "ndof": int(mesh["ndof"]),
-            "quality": mesh["calidad"],
-        },
-        "mesh_Rcheck": {
-            "R_nm": caso["R_check_nm"],
-            "nodes": int(mesh_c["nv"]),
-            "triangles": int(len(mesh_c["tris"])),
-            "ndof": int(mesh_c["ndof"]),
-            "quality": mesh_c["calidad"],
-        },
-        "energies_R": energias,
-        "energies_Rcheck": energias_c,
-        "table": filas,
-    }
 
+    print(f"\nTable — {caso['title']} (meV)")
+    print(
+        f"{'State':<8}{'(n,m)':<8}{'E_theory':>12}"
+        f"{'E_FEM_R':>12}{'diff':>10}{'E_FEM_Rc':>12}{'diff':>10}"
+    )
+    for fila in filas:
+        print(
+            f"{fila[0]:<8}{fila[1]:<8}{fila[2]:>12}"
+            f"{fila[3]:>12}{fila[4]:>10}{fila[5]:>12}{fila[6]:>10}"
+        )
+
+    return {"name": caso["name"], "table": filas}
+
+
+# ---------------------------------------------------------------------------
+# Analytic 3D vs 2D comparison
+# ---------------------------------------------------------------------------
+
+def P_3D(r):
+    """Radial probability density of the 3D hydrogen 1s state (a0 = 1)."""
+    return 4.0 * r**2 * np.exp(-2.0 * r)
+
+
+def P_2D(r):
+    """Radial probability density of the 2D hydrogen ground state (a0 = 1)."""
+    return 16.0 * r * np.exp(-4.0 * r)
+
+
+def _expectation(P) -> float:
+    val, _ = quad(lambda r: r * P(r), 0.0, np.inf, limit=200)
+    return val
+
+
+def plot_compare_3d_2d() -> None:
+    """Radial probability density of the 3D and 2D ground states."""
+    r_prob_3D, r_prob_2D = 1.0, 0.25
+    r_mean_3D, r_mean_2D = _expectation(P_3D), _expectation(P_2D)
+
+    print("\n=== 3D vs 2D hydrogen atom — analytic comparison ===")
+    print(f"  {'Property':<30} {'3D':>10} {'2D':>10}")
+    print(f"  {'-' * 50}")
+    print(f"  {'Ground state energy (Ry)':<30} {-1.0:>10.1f} {-4.0:>10.1f}")
+    print(f"  {'Ground state energy (eV)':<30} {-13.6057:>10.4f} {-54.4228:>10.4f}")
+    print(f"  {'Most probable radius (a0)':<30} {r_prob_3D:>10.4f} {r_prob_2D:>10.4f}")
+    print(f"  {'<r> (a0)':<30} {r_mean_3D:>10.4f} {r_mean_2D:>10.4f}")
+
+    r = np.linspace(0, 6, 1000)
+    fig, ax = plt.subplots(figsize=(7, 4))
+    ax.plot(r, P_3D(r), label="3D hydrogen 1s", color="#1f77b4", linewidth=2)
+    ax.plot(r, P_2D(r), label="2D hydrogen ground state", color="#d62728", linewidth=2)
+    ax.axvline(r_prob_3D, color="#1f77b4", linestyle="--", linewidth=1.2,
+               label=r"$r_{prob}^{3D} = a_0$")
+    ax.axvline(r_prob_2D, color="#d62728", linestyle="--", linewidth=1.2,
+               label=r"$r_{prob}^{2D} = a_0/4$")
+    ax.set_xlabel(r"$r \;/\; a_0$", fontsize=12)
+    ax.set_ylabel("Radial probability density", fontsize=12)
+    ax.legend(fontsize=10)
+    ax.set_xlim(0, 6)
+    ax.set_ylim(bottom=0)
+    fig.tight_layout()
+    fig.savefig(REPO / "figures" / "compare_3d_2d.png", dpi=150)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Main
+# ---------------------------------------------------------------------------
 
 def main() -> None:
-    REPO.joinpath("results").mkdir(exist_ok=True)
+    REPO.joinpath("data").mkdir(exist_ok=True)
     REPO.joinpath("figures").mkdir(exist_ok=True)
 
-    resultados = {}
     filas_csv = []
     for caso in CASOS:
         datos = procesar_caso(caso)
-        resultados[caso["name"]] = datos
         for fila in datos["table"]:
             filas_csv.append([caso["name"]] + fila)
 
-        print(f"\nTable — {caso['title']} (meV)")
-        print(
-            f"{'State':<8}{'(n,m)':<8}{'E_theory':>12}"
-            f"{'E_FEM_R':>12}{'diff':>10}{'E_FEM_Rc':>12}{'diff':>10}"
-        )
-        for fila in datos["table"]:
-            print(
-                f"{fila[0]:<8}{fila[1]:<8}{fila[2]:>12}"
-                f"{fila[3]:>12}{fila[4]:>10}{fila[5]:>12}{fila[6]:>10}"
-            )
-
-    with (REPO / "results" / "resultados.json").open("w", encoding="utf-8") as fh:
-        json.dump(resultados, fh, indent=2, ensure_ascii=False)
-
-    with (REPO / "results" / "energies.csv").open(
-        "w", newline="", encoding="utf-8"
-    ) as fh:
+    with (REPO / "data" / "energies.csv").open("w", newline="", encoding="utf-8") as fh:
         writer = csv.writer(fh)
         writer.writerow(
             [
@@ -269,7 +305,13 @@ def main() -> None:
         )
         writer.writerows(filas_csv)
 
-    print("\nResults written to", REPO / "results")
+    plot_compare_3d_2d()
+
+    print("\nResults written to")
+    print(f"  {REPO / 'data' / 'energies.csv'}")
+    for caso in CASOS:
+        print(f"  {REPO / 'figures' / caso['fig']}")
+    print(f"  {REPO / 'figures' / 'compare_3d_2d.png'}")
 
 
 if __name__ == "__main__":

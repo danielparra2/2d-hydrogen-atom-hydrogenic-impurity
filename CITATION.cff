@@ -5,14 +5,14 @@ abstract: >-
   Analytic solution of the 2D Coulomb problem and an in-house P2
   finite-element solver (Delaunay mesh, sparse assembly, shift-invert
   eigensolver) for the hydrogen atom in vacuum and a hydrogenic donor in GaAs.
-  Includes orbitals, validation tables and a COMSOL reference model.
+  Includes orbitals, validation tables and the analytic 3D-vs-2D comparison.
 authors:
   - family-names: Parra Parra
     given-names: Daniel
     email: sasukeda25@gmail.com
     affiliation: Universidad Industrial de Santander (UIS)
 type: software
-date-released: 2026-11-16
+date-released: 2026-11-28
 license: MIT
 repository-code: "https://github.com/danielparra2/2d-hydrogen-atom-hydrogenic-impurity"
 notes: >-
