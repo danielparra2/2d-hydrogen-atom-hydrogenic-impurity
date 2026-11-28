@@ -23,16 +23,18 @@ This repository solves that 2D problem **analytically and with finite elements f
 and then applies the same solver to a hydrogenic donor in a semiconductor. No external FEM
 library is used.
 
-Both ground states have a closed form in atomic units (`a₀ = 1`, `Ry = 13.606 eV`):
+Both ground states have a closed form in terms of the Bohr radius `a₀`:
 
 $$
-\text{3D:}\quad \psi_{3D}(r) = \frac{1}{\sqrt{\pi}}\,e^{-r},
-\qquad E_{3D} = -\frac{Ry}{1^2} = -Ry,
+\text{3D:}\quad \psi(r,\theta,\phi) = R_{1,0}(r)\,Y_{0,0}(\theta,\phi)
+= \left(2\,a_0^{-3/2}\,e^{-r/a_0}\right)\left(\frac{1}{\sqrt{4\pi}}\right)
+= \frac{1}{\sqrt{\pi a_0^3}}\,e^{-r/a_0},
 $$
 
 $$
-\text{2D:}\quad \psi_{2D}(r) = \frac{2\sqrt{2}}{\sqrt{\pi}}\,e^{-2r},
-\qquad E_{2D} = -\frac{Ry}{\left(0+\tfrac12\right)^2} = -4\,Ry.
+\text{2D:}\quad \psi(r,\phi) = R_{0,0}(r)\,\Phi_0(\phi)
+= \left(\frac{4}{a_0}\,e^{-2r/a_0}\right)\left(\frac{1}{\sqrt{2\pi}}\right)
+= \frac{2\sqrt{2}}{\sqrt{\pi}\,a_0}\,e^{-2r/a_0}.
 $$
 
 ---
