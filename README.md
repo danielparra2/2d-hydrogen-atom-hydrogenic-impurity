@@ -23,19 +23,34 @@ This repository solves that 2D problem **analytically and with finite elements f
 and then applies the same solver to a hydrogenic donor in a semiconductor. No external FEM
 library is used.
 
-Both ground states have a closed form in terms of the Bohr radius `a₀`:
+The analytic solutions, in terms of the Bohr radius `a₀`, are:
 
 $$
-\text{3D:}\quad \psi(r,\theta,\phi) = R_{1,0}(r)\,Y_{0,0}(\theta,\phi)
-= \left(2\,a_0^{-3/2}\,e^{-r/a_0}\right)\left(\frac{1}{\sqrt{4\pi}}\right)
-= \frac{1}{\sqrt{\pi a_0^3}}\,e^{-r/a_0},
+\text{3D:}\quad \psi_{nlm}(r,\theta,\phi) = R_{nl}(r)\,Y_l^m(\theta,\phi),
 $$
 
 $$
-\text{2D:}\quad \psi(r,\phi) = R_{0,0}(r)\,\Phi_0(\phi)
-= \left(\frac{4}{a_0}\,e^{-2r/a_0}\right)\left(\frac{1}{\sqrt{2\pi}}\right)
-= \frac{2\sqrt{2}}{\sqrt{\pi}\,a_0}\,e^{-2r/a_0}.
+R_{nl}(r) = \sqrt{\left(\frac{2}{n a_0}\right)^3
+\frac{(n-l-1)!}{2n\,(n+l)!}}\;
+e^{-r/(n a_0)}
+\left(\frac{2r}{n a_0}\right)^{l}
+L_{n-l-1}^{2l+1}\!\left(\frac{2r}{n a_0}\right),
 $$
+
+$$
+\text{2D:}\quad \psi_{nm}(r,\phi) = R_{nm}(r)\,\Phi_m(\phi),
+\qquad
+\Phi_m(\phi) = \frac{1}{\sqrt{2\pi}}\,e^{im\phi},
+$$
+
+$$
+R_{nm}(r) = N_{nm}\,\rho^{|m|}e^{-\rho/2}
+L_{n-|m|}^{2|m|}(\rho),
+\qquad
+\rho = \frac{2r}{\left(n+\tfrac12\right)a_0},
+$$
+
+with `n = 1, 2, …`, `0 ≤ l ≤ n−1`, `−l ≤ m ≤ l` in 3D and `n = 0, 1, 2, …`, `|m| ≤ n` in 2D.
 
 ---
 
